@@ -97,13 +97,13 @@ export function ThankYouScreen({
                 <User className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <div>
                   <dt className="text-xs font-medium text-slate-500">
-                    Submitted By
+                    Employee
                   </dt>
                   <dd className="mt-0.5 font-medium text-slate-900">
-                    {receipt.name}
+                    {receipt.employeeName}
                   </dd>
                   <dd className="text-xs text-slate-500">
-                    Team: {receipt.team}
+                    ID: {receipt.employeeId} · {receipt.department}
                   </dd>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 export interface FeedbackFormData {
-  name: string;
-  team: string;
+  employeeName: string;
+  employeeId: string;
+  department: string;
   trainingUsefulness: string;
   pitchConfidence: string;
   mostUsefulTakeaway: string;
@@ -21,8 +22,9 @@ export interface FeedbackSubmissionReceipt {
   submissionId: string;
   submissionTimestamp: string;
   formattedTimestamp: string;
-  name: string;
-  team: string;
+  employeeName: string;
+  employeeId: string;
+  department: string;
 }
 
 export interface SubmitFeedbackSuccessResponse {

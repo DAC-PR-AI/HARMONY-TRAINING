@@ -2,8 +2,9 @@ import { RATING_SCALE } from '../config/event';
 import type { FeedbackFormData, FeedbackFormErrors } from '../types/feedback';
 
 export const INITIAL_FORM_DATA: FeedbackFormData = {
-  name: '',
-  team: '',
+  employeeName: '',
+  employeeId: '',
+  department: '',
   trainingUsefulness: '',
   pitchConfidence: '',
   mostUsefulTakeaway: '',
@@ -14,20 +15,27 @@ export const INITIAL_FORM_DATA: FeedbackFormData = {
 
 export function validateFeedbackForm(
   data: FeedbackFormData,
-  teamOptions: readonly string[],
+  departmentOptions: readonly string[],
 ): FeedbackFormErrors {
   const errors: FeedbackFormErrors = {};
 
-  if (!data.name.trim()) {
-    errors.name = 'Please enter your name.';
-  } else if (data.name.trim().length < 2) {
-    errors.name = 'Name must be at least 2 characters.';
+  if (!data.employeeName.trim()) {
+    errors.employeeName = 'Please enter your full name.';
+  } else if (data.employeeName.trim().length < 2) {
+    errors.employeeName = 'Employee name must be at least 2 characters.';
   }
 
-  if (!data.team.trim()) {
-    errors.team = 'Please select your team.';
-  } else if (teamOptions.length > 0 && !teamOptions.includes(data.team)) {
-    errors.team = 'Please select a valid team from the list.';
+  if (!data.employeeId.trim()) {
+    errors.employeeId = 'Please enter your Employee ID.';
+  }
+
+  if (!data.department.trim()) {
+    errors.department = 'Please select your department.';
+  } else if (
+    departmentOptions.length > 0 &&
+    !departmentOptions.includes(data.department)
+  ) {
+    errors.department = 'Please select a valid department from the list.';
   }
 
   if (

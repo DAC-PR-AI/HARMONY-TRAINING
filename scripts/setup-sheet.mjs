@@ -5,8 +5,9 @@ const EXPECTED_TITLE = 'DAC – Vendataa Event Feedback Responses';
 const HEADERS = [
   'Submission ID',
   'Submission Timestamp',
-  'Name',
-  'Team',
+  'Employee Name',
+  'Employee ID',
+  'Department',
   'How useful was the training? (1-5)',
   'How confident are you now in pitching Arruyir? (1-5)',
   'Most Useful Takeaway',
@@ -63,7 +64,6 @@ async function setupSheet() {
 
   const quoted = `'${tabName.replace(/'/g, "''")}'`;
 
-  // Clear old Row 1 values (including any extra columns from earlier schema)
   await sheets.spreadsheets.values.clear({
     spreadsheetId,
     range: `${quoted}!A1:Z1`,
@@ -71,14 +71,13 @@ async function setupSheet() {
 
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `${quoted}!A1:J1`,
+    range: `${quoted}!A1:K1`,
     valueInputOption: 'RAW',
     requestBody: {
       values: [HEADERS],
     },
   });
 
-  // Format header row (DAC navy background, white bold text, frozen row 1)
   await sheets.spreadsheets.batchUpdate({
     spreadsheetId,
     requestBody: {
@@ -112,23 +111,6 @@ async function setupSheet() {
             },
             fields:
               'userEnteredFormat(backgroundColor,textFormat.foregroundColor,textFormat.bold)',
-          },
-        },
-        {
-          repeatCell: {
-            range: {
-              sheetId,
-              startRowIndex: 0,
-              endRowIndex: 1,
-              startColumnIndex: HEADERS.length,
-              endColumnIndex: HEADERS.length + 3,
-            },
-            cell: {
-              userEnteredFormat: {
-                backgroundColor: { red: 1, green: 1, blue: 1 },
-              },
-            },
-            fields: 'userEnteredFormat.backgroundColor',
           },
         },
       ],

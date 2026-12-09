@@ -5,8 +5,9 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 const SHEET_HEADERS = [
   'Submission ID',
   'Submission Timestamp',
-  'Name',
-  'Team',
+  'Employee Name',
+  'Employee ID',
+  'Department',
   'How useful was the training? (1-5)',
   'How confident are you now in pitching Arruyir? (1-5)',
   'Most Useful Takeaway',
@@ -21,8 +22,9 @@ interface SubmissionReceipt {
   submissionId: string;
   submissionTimestamp: string;
   formattedTimestamp: string;
-  name: string;
-  team: string;
+  employeeName: string;
+  employeeId: string;
+  department: string;
 }
 
 // Bounded in-memory idempotency cache to guard against duplicate retries
@@ -78,8 +80,9 @@ function getStringField(body: Record<string, unknown>, key: string): string {
 function validatePayload(body: Record<string, unknown>): {
   fieldErrors: Record<string, string>;
   cleaned: {
-    name: string;
-    team: string;
+    employeeName: string;
+    employeeId: string;
+    department: string;
     trainingUsefulness: string;
     pitchConfidence: string;
     mostUsefulTakeaway: string;
@@ -91,8 +94,9 @@ function validatePayload(body: Record<string, unknown>): {
 } {
   const fieldErrors: Record<string, string> = {};
 
-  const name = getStringField(body, 'name');
-  const team = getStringField(body, 'team');
+  const employeeName = getStringField(body, 'employeeName');
+  const employeeId = getStringField(body, 'employeeId');
+  const department = getStringField(body, 'department');
   const trainingUsefulness = getStringField(body, 'trainingUsefulness');
   const pitchConfidence = getStringField(body, 'pitchConfidence');
   const mostUsefulTakeaway = getStringField(body, 'mostUsefulTakeaway').slice(
@@ -110,12 +114,16 @@ function validatePayload(body: Record<string, unknown>): {
   const queries = getStringField(body, 'queries').slice(0, 2000);
   const idempotencyKey = getStringField(body, 'idempotencyKey').slice(0, 128);
 
-  if (name.length < 2 || name.length > 150) {
-    fieldErrors.name = 'Please enter a valid Name.';
+  if (employeeName.length < 2 || employeeName.length > 150) {
+    fieldErrors.employeeName = 'Please enter a valid Employee Name.';
   }
 
-  if (team.length < 1 || team.length > 120) {
-    fieldErrors.team = 'Please select your Team.';
+  if (employeeId.length < 1 || employeeId.length > 60) {
+    fieldErrors.employeeId = 'Please enter a valid Employee ID.';
+  }
+
+  if (department.length < 1 || department.length > 120) {
+    fieldErrors.department = 'Please select your Department.';
   }
 
   if (!ALLOWED_RATINGS.has(trainingUsefulness)) {
@@ -129,8 +137,9 @@ function validatePayload(body: Record<string, unknown>): {
   return {
     fieldErrors,
     cleaned: {
-      name,
-      team,
+      employeeName,
+      employeeId,
+      department,
       trainingUsefulness,
       pitchConfidence,
       mostUsefulTakeaway,
@@ -200,7 +209,7 @@ async function ensureHeadersExist(
   spreadsheetId: string,
   tabName: string,
 ): Promise<void> {
-  const range = `${quoteSheetName(tabName)}!A1:J1`;
+  const range = `${quoteSheetName(tabName)}!A1:K1`;
   const existing = await sheets.spreadsheets.values.get({
     spreadsheetId,
     range,
@@ -278,8 +287,9 @@ export default async function handler(
     const row = [
       submissionId,
       formattedTimestamp,
-      sanitizeSheetCell(cleaned.name),
-      sanitizeSheetCell(cleaned.team),
+      sanitizeSheetCell(cleaned.employeeName),
+      sanitizeSheetCell(cleaned.employeeId),
+      sanitizeSheetCell(cleaned.department),
       Number(cleaned.trainingUsefulness),
       Number(cleaned.pitchConfidence),
       sanitizeSheetCell(cleaned.mostUsefulTakeaway),
@@ -290,7 +300,7 @@ export default async function handler(
 
     await sheets.spreadsheets.values.append({
       spreadsheetId,
-      range: `${quoteSheetName(tabName)}!A:J`,
+      range: `${quoteSheetName(tabName)}!A:K`,
       valueInputOption: 'USER_ENTERED',
       insertDataOption: 'INSERT_ROWS',
       requestBody: {
@@ -302,8 +312,9 @@ export default async function handler(
       submissionId,
       submissionTimestamp,
       formattedTimestamp,
-      name: cleaned.name,
-      team: cleaned.team,
+      employeeName: cleaned.employeeName,
+      employeeId: cleaned.employeeId,
+      department: cleaned.department,
     };
 
     if (cleaned.idempotencyKey) {
