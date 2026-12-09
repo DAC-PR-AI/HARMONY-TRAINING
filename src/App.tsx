@@ -509,11 +509,11 @@ export function App() {
 
                   <hr className="border-[#E9E4DA]" />
 
-                  {/* Q2: How confident are you now in pitching Arruyir? (1-5) */}
+                  {/* Q2: How confident are you now in pitching Arruyir by DAC? (1-5) */}
                   <RatingScaleGroup
                     id="pitchConfidence"
                     questionNumber={2}
-                    question="How confident are you now in pitching Arruyir?"
+                    question="How confident are you now in pitching Arruyir by DAC?"
                     scaleLabels={CONFIDENCE_SCALE_LABELS}
                     value={formData.pitchConfidence}
                     onChange={(val) => updateField('pitchConfidence', val)}
@@ -606,7 +606,7 @@ export function App() {
             {/* Minimal Luxury Footer */}
             <footer className="mt-8 pb-4 text-center text-xs font-medium text-slate-500">
               <p>
-                {EVENT_CONFIG.companyName} × Arruyir · {EVENT_CONFIG.location}
+                Arruyir by DAC · {EVENT_CONFIG.location}
               </p>
             </footer>
           </div>
