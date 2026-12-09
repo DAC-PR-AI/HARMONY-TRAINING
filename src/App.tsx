@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ChevronDown,
   Loader2,
-  MapPin,
   SendHorizontal,
   Sparkles,
 } from 'lucide-react';
@@ -278,21 +277,7 @@ export function App() {
 
               {/* Deep Executive Navy Event Banner */}
               <div className="hero-banner-surface relative px-5 py-6 text-center text-white sm:px-9 sm:py-8 sm:text-left">
-                <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-                  <span className="text-[11px] font-bold tracking-[0.26em] text-[#DFB96E] uppercase">
-                    {EVENT_CONFIG.companyName}
-                  </span>
-                  <span
-                    className="h-1 w-1 rounded-full bg-[#DFB96E]/70"
-                    aria-hidden="true"
-                  />
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs sm:text-xs">
-                    <MapPin className="h-3 w-3 text-[#E5C57B]" />
-                    {EVENT_CONFIG.location}
-                  </span>
-                </div>
-
-                <h1 className="font-editorial mt-3 text-[24px] font-bold leading-snug tracking-tight text-white sm:text-[31px] sm:leading-tight">
+                <h1 className="font-editorial text-[24px] font-bold leading-snug tracking-tight text-white sm:text-[31px] sm:leading-tight">
                   {EVENT_CONFIG.formTitle}
                 </h1>
 
