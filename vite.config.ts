@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 import dotenv from 'dotenv';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+const MAX_DEV_BODY_BYTES = 20 * 1024;
+
 function localApiDevPlugin(): Plugin {
   return {
     name: 'local-api-dev-middleware',
@@ -15,16 +17,40 @@ function localApiDevPlugin(): Plugin {
         async (req: IncomingMessage, res: ServerResponse) => {
           try {
             const chunks: Buffer[] = [];
+            let totalBytes = 0;
+
             for await (const chunk of req) {
-              chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+              const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+              totalBytes += buf.length;
+              if (totalBytes > MAX_DEV_BODY_BYTES) {
+                res.statusCode = 413;
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.end(
+                  JSON.stringify({
+                    success: false,
+                    error: 'Request payload is too large.',
+                  }),
+                );
+                return;
+              }
+              chunks.push(buf);
             }
+
             const rawBody = Buffer.concat(chunks).toString('utf8');
             let parsedBody: unknown = undefined;
             if (rawBody) {
               try {
                 parsedBody = JSON.parse(rawBody);
               } catch {
-                parsedBody = rawBody;
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.end(
+                  JSON.stringify({
+                    success: false,
+                    error: 'Malformed JSON payload.',
+                  }),
+                );
+                return;
               }
             }
 

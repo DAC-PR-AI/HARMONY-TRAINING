@@ -1,6 +1,15 @@
 import crypto from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { google } from 'googleapis';
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+
+interface ApiRequest extends IncomingMessage {
+  body?: unknown;
+}
+
+interface ApiResponse extends ServerResponse {
+  status: (code: number) => ApiResponse;
+  json: (payload: unknown) => ApiResponse;
+}
 
 const SHEET_HEADERS = [
   'Submission ID',
@@ -16,7 +25,21 @@ const SHEET_HEADERS = [
   'Queries',
 ] as const;
 
+const DEFAULT_ALLOWED_DEPARTMENTS = [
+  'SALES',
+  'PRE SALES',
+  'NRI SALES',
+  'CP SALES',
+  'MARKETING',
+  'DESIGN',
+  'LEAD AUDIT',
+  'PRODUCT',
+] as const;
+
 const ALLOWED_RATINGS = new Set(['1', '2', '3', '4', '5']);
+const MAX_PAYLOAD_BYTES = 16 * 1024; // 16 KB
+const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
+const RATE_LIMIT_MAX_REQUESTS = 15;
 
 interface SubmissionReceipt {
   submissionId: string;
@@ -31,6 +54,78 @@ interface SubmissionReceipt {
 const recentSubmissions = new Map<string, SubmissionReceipt>();
 const MAX_CACHE_SIZE = 500;
 
+// Bounded per-IP sliding-window rate limiter
+const ipRequestTimestamps = new Map<string, number[]>();
+const MAX_RATE_LIMIT_ENTRIES = 1000;
+
+function getAllowedDepartments(): Set<string> {
+  const envDepartments = process.env.VITE_DEPARTMENTS;
+  if (typeof envDepartments === 'string' && envDepartments.trim().length > 0) {
+    const parsed = envDepartments
+      .split(',')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    if (parsed.length > 0) {
+      return new Set(parsed);
+    }
+  }
+  return new Set(DEFAULT_ALLOWED_DEPARTMENTS);
+}
+
+function getClientIp(req: ApiRequest): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim().length > 0) {
+    return forwarded.split(',')[0].trim();
+  }
+  const realIp = req.headers['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim().length > 0) {
+    return realIp.trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+  const existing = ipRequestTimestamps.get(ip) ?? [];
+  const recent = existing.filter((ts) => ts > windowStart);
+
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    ipRequestTimestamps.set(ip, recent);
+    return true;
+  }
+
+  recent.push(now);
+  if (ipRequestTimestamps.size >= MAX_RATE_LIMIT_ENTRIES && !ipRequestTimestamps.has(ip)) {
+    const oldestIp = ipRequestTimestamps.keys().next().value;
+    if (oldestIp) {
+      ipRequestTimestamps.delete(oldestIp);
+    }
+  }
+  ipRequestTimestamps.set(ip, recent);
+  return false;
+}
+
+function isOriginAllowed(req: ApiRequest): boolean {
+  const originHeader = req.headers.origin;
+  if (!originHeader || typeof originHeader !== 'string') {
+    return true;
+  }
+
+  const hostHeader = req.headers['x-forwarded-host'] || req.headers.host;
+  if (!hostHeader || typeof hostHeader !== 'string') {
+    return false;
+  }
+
+  try {
+    const originUrl = new URL(originHeader);
+    const expectedHost = hostHeader.split(',')[0].trim().toLowerCase();
+    return originUrl.host.toLowerCase() === expectedHost;
+  } catch {
+    return false;
+  }
+}
+
 function rememberSubmission(key: string, receipt: SubmissionReceipt): void {
   if (recentSubmissions.size >= MAX_CACHE_SIZE) {
     const oldestKey = recentSubmissions.keys().next().value;
@@ -42,11 +137,13 @@ function rememberSubmission(key: string, receipt: SubmissionReceipt): void {
 }
 
 function sanitizeSheetCell(value: string): string {
-  const trimmed = value.trim();
-  if (/^[=+\-@\t\r]/.test(trimmed)) {
-    return `'${trimmed}`;
+  // Strip non-printable ASCII control chars (except newlines/tabs)
+  const cleaned = value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim();
+  // Neutralize spreadsheet formula triggers (defense-in-depth alongside RAW mode)
+  if (/^[=+\-@\t\r]/.test(cleaned)) {
+    return `'${cleaned}`;
   }
-  return trimmed;
+  return cleaned;
 }
 
 function generateSubmissionId(date: Date): string {
@@ -93,6 +190,7 @@ function validatePayload(body: Record<string, unknown>): {
   };
 } {
   const fieldErrors: Record<string, string> = {};
+  const allowedDepartments = getAllowedDepartments();
 
   const employeeName = getStringField(body, 'employeeName');
   const employeeId = getStringField(body, 'employeeId');
@@ -122,8 +220,8 @@ function validatePayload(body: Record<string, unknown>): {
     fieldErrors.employeeId = 'Please enter a valid Employee ID.';
   }
 
-  if (department.length < 1 || department.length > 120) {
-    fieldErrors.department = 'Please select your Department.';
+  if (!allowedDepartments.has(department)) {
+    fieldErrors.department = 'Please select a valid Department.';
   }
 
   if (!ALLOWED_RATINGS.has(trainingUsefulness)) {
@@ -228,11 +326,9 @@ async function ensureHeadersExist(
   }
 }
 
-export default async function handler(
-  req: VercelRequest,
-  res: VercelResponse,
-) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -242,13 +338,60 @@ export default async function handler(
     });
   }
 
-  try {
-    const rawBody =
-      typeof req.body === 'string'
-        ? (JSON.parse(req.body) as Record<string, unknown>)
-        : (req.body as Record<string, unknown> | undefined);
+  if (!isOriginAllowed(req)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Cross-origin requests are not permitted.',
+    });
+  }
 
-    if (!rawBody || typeof rawBody !== 'object') {
+  const contentType = req.headers['content-type'] || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return res.status(415).json({
+      success: false,
+      error: 'Content-Type must be application/json.',
+    });
+  }
+
+  const contentLengthHeader = req.headers['content-length'];
+  if (contentLengthHeader && Number(contentLengthHeader) > MAX_PAYLOAD_BYTES) {
+    return res.status(413).json({
+      success: false,
+      error: 'Request payload is too large.',
+    });
+  }
+
+  const clientIp = getClientIp(req);
+  if (isRateLimited(clientIp)) {
+    res.setHeader('Retry-After', '60');
+    return res.status(429).json({
+      success: false,
+      error: 'Too many submissions from this device. Please wait a minute and try again.',
+    });
+  }
+
+  try {
+    let rawBody: Record<string, unknown> | undefined;
+    if (typeof req.body === 'string') {
+      if (Buffer.byteLength(req.body, 'utf8') > MAX_PAYLOAD_BYTES) {
+        return res.status(413).json({
+          success: false,
+          error: 'Request payload is too large.',
+        });
+      }
+      rawBody = JSON.parse(req.body) as Record<string, unknown>;
+    } else if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+      const serializedSize = Buffer.byteLength(JSON.stringify(req.body), 'utf8');
+      if (serializedSize > MAX_PAYLOAD_BYTES) {
+        return res.status(413).json({
+          success: false,
+          error: 'Request payload is too large.',
+        });
+      }
+      rawBody = req.body as Record<string, unknown>;
+    }
+
+    if (!rawBody) {
       return res.status(400).json({
         success: false,
         error: 'Invalid request payload.',
@@ -301,7 +444,7 @@ export default async function handler(
     await sheets.spreadsheets.values.append({
       spreadsheetId,
       range: `${quoteSheetName(tabName)}!A:K`,
-      valueInputOption: 'USER_ENTERED',
+      valueInputOption: 'RAW',
       insertDataOption: 'INSERT_ROWS',
       requestBody: {
         values: [row],
