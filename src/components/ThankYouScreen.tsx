@@ -35,39 +35,44 @@ export function ThankYouScreen({
 
   return (
     <div className="animate-fade-slide-up mx-auto w-full max-w-[660px]">
-      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-[#FCFDFE] shadow-[0_2px_6px_rgba(19,43,102,0.04),0_18px_38px_-18px_rgba(19,43,102,0.12)]">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#132B66] via-[#1D3C8F] to-[#D9A31E]" />
+      <div className="luxury-card overflow-hidden rounded-3xl">
+        {/* Top brand ribbon */}
+        <div className="border-b border-[#E5E0D5] bg-[#FDFCFA] px-5 py-4 sm:px-9 sm:py-5">
+          <CompanyLogo centered />
+        </div>
 
-        <div className="px-5 py-8 sm:px-9 sm:py-11">
-          <div className="flex flex-col items-center text-center">
-            <CompanyLogo />
-
-            <div className="animate-scale-pop mb-5 flex h-15 w-15 items-center justify-center rounded-2xl bg-emerald-50 ring-1 ring-emerald-200/80">
-              <CheckCircle2 className="h-8 w-8 text-emerald-700" />
-            </div>
-
-            <p className="text-[11px] font-bold tracking-[0.2em] text-[#1D3C8F] uppercase">
-              {EVENT_CONFIG.companyName}
-            </p>
-
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#132B66] sm:text-3xl">
-              Feedback Recorded
-            </h1>
-
-            <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-slate-600 sm:text-base">
-              {EVENT_CONFIG.thankYouMessage}
-            </p>
+        {/* Celebratory executive navy hero */}
+        <div className="hero-banner-surface relative px-5 py-8 text-center text-white sm:px-9 sm:py-10">
+          <div className="animate-scale-pop mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#DFB96E]/40 bg-white/10 backdrop-blur-sm">
+            <CheckCircle2 className="h-8 w-8 text-[#E5C57B]" />
           </div>
 
-          <div className="mt-7 rounded-xl border border-slate-200/80 bg-[#F4F6FA] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5">
+          <p className="text-[11px] font-bold tracking-[0.26em] text-[#DFB96E] uppercase">
+            {EVENT_CONFIG.companyName}
+          </p>
+
+          <h1 className="font-editorial mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Feedback Recorded
+          </h1>
+
+          <p className="mx-auto mt-2.5 max-w-md text-[14px] leading-relaxed text-slate-200/90 sm:text-[15px]">
+            {EVENT_CONFIG.thankYouMessage}
+          </p>
+        </div>
+
+        {/* Receipt details */}
+        <div className="px-5 py-6 sm:px-9 sm:py-8">
+          <div className="rounded-2xl border border-[#E2DDD2] bg-[#F6F4EF] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD2] pb-3.5">
               <div className="flex items-center gap-2.5">
-                <Hash className="h-4 w-4 text-[#F26522]" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F2347] text-[#DFB96E]">
+                  <Hash className="h-4 w-4" />
+                </span>
                 <div>
-                  <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                  <p className="text-[10px] font-bold tracking-[0.16em] text-slate-500 uppercase">
                     Response ID
                   </p>
-                  <p className="font-mono text-sm font-semibold text-[#132B66] sm:text-[15px]">
+                  <p className="font-mono text-sm font-bold text-[#0F2347] sm:text-[15px]">
                     {receipt.submissionId}
                   </p>
                 </div>
@@ -76,7 +81,7 @@ export function ThankYouScreen({
               <button
                 type="button"
                 onClick={handleCopyId}
-                className="inline-flex min-h-[38px] touch-manipulation items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                className="inline-flex min-h-[38px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border border-[#D8D2C5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#162033] shadow-2xs transition-all hover:border-[#C29340] hover:bg-[#FDFCFA] active:scale-[0.97]"
               >
                 {copied ? (
                   <>
@@ -94,12 +99,12 @@ export function ThankYouScreen({
 
             <dl className="mt-4 grid grid-cols-1 gap-3.5 text-sm sm:grid-cols-2">
               <div className="flex items-start gap-2.5">
-                <User className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <User className="mt-0.5 h-4 w-4 shrink-0 text-[#C29340]" />
                 <div>
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                     Employee
                   </dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+                  <dd className="mt-0.5 font-semibold text-[#162033]">
                     {receipt.employeeName}
                   </dd>
                   <dd className="text-xs text-slate-500">
@@ -109,22 +114,24 @@ export function ThankYouScreen({
               </div>
 
               <div className="flex items-start gap-2.5">
-                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#C29340]" />
                 <div>
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                     Submitted On
                   </dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+                  <dd className="mt-0.5 font-semibold text-[#162033]">
                     {receipt.formattedTimestamp}
                   </dd>
                 </div>
               </div>
 
               <div className="flex items-start gap-2.5 sm:col-span-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C29340]" />
                 <div>
-                  <dt className="text-xs font-medium text-slate-500">Event</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+                  <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                    Event
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-[#162033]">
                     {EVENT_CONFIG.eventName} — {EVENT_CONFIG.location}
                   </dd>
                 </div>
@@ -132,14 +139,14 @@ export function ThankYouScreen({
             </dl>
           </div>
 
-          <div className="mt-7 flex flex-col items-center justify-between gap-3 border-t border-slate-200/70 pt-5 text-center sm:flex-row sm:text-left">
+          <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-[#E6E2D8] pt-5 text-center sm:flex-row sm:text-left">
             <p className="text-xs text-slate-500">
               You may safely close this page. Your response has been saved.
             </p>
             <button
               type="button"
               onClick={onStartNewResponse}
-              className="min-h-[40px] touch-manipulation px-2 text-xs font-semibold text-[#1D3C8F] underline-offset-4 transition-colors hover:text-[#132B66] hover:underline"
+              className="min-h-[40px] cursor-pointer touch-manipulation px-2 text-xs font-semibold text-[#0F2347] underline decoration-[#C29340] decoration-2 underline-offset-4 transition-colors hover:text-[#1B3B7B]"
             >
               Submit for another employee
             </button>

@@ -6,6 +6,7 @@ import {
   Loader2,
   MapPin,
   SendHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { CompanyLogo } from './components/CompanyLogo';
 import { RatingScaleGroup } from './components/RatingScaleGroup';
@@ -35,6 +36,22 @@ const MANDATORY_FIELDS: readonly FeedbackFieldKey[] = [
   'trainingUsefulness',
   'pitchConfidence',
 ];
+
+const USEFULNESS_SCALE_LABELS = [
+  'Not useful',
+  'Slightly useful',
+  'Moderately useful',
+  'Very useful',
+  'Extremely useful',
+] as const;
+
+const CONFIDENCE_SCALE_LABELS = [
+  'Not confident',
+  'Somewhat unsure',
+  'Moderately confident',
+  'Confident',
+  'Very confident',
+] as const;
 
 function loadStoredReceipt(): FeedbackSubmissionReceipt | null {
   try {
@@ -200,23 +217,30 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen pb-[env(safe-area-inset-bottom)] text-slate-900">
-      {/* Subtle DAC corporate top accent bar & progress indicator */}
-      <div className="sticky top-0 z-30 bg-[#EEF1F6]/90 backdrop-blur-md">
-        <div className="h-1 w-full bg-gradient-to-r from-[#132B66] via-[#1D3C8F] to-[#D9A31E]" />
+    <div className="min-h-screen pb-[env(safe-area-inset-bottom)] text-[#162033]">
+      {/* Sticky Frosted Luxury Progress Bar */}
+      <div className="sticky top-0 z-30 border-b border-[#D8D3C8]/80 bg-[#EAE7E0]/85 backdrop-blur-md">
+        <div className="h-[3px] w-full bg-gradient-to-r from-[#0F2347] via-[#C29340] to-[#2B5151]" />
         {!receipt && (
-          <div className="border-b border-slate-200/80">
-            <div className="mx-auto flex max-w-[740px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
-              <span className="text-[11px] font-semibold tracking-wide text-slate-600">
+          <div className="mx-auto flex max-w-[740px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#3B4659]">
+              <Sparkles className="h-3 w-3 text-[#C29340]" />
+              <span>
                 {completedRequiredCount} of {MANDATORY_FIELDS.length} required
                 completed
               </span>
-              <div className="h-1.5 w-28 overflow-hidden rounded-full bg-slate-200/90 sm:w-40">
+            </span>
+
+            <div className="flex items-center gap-2">
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#D7D2C6] sm:w-36">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#1D3C8F] to-[#F26522] transition-all duration-300 ease-out"
+                  className="h-full rounded-full bg-gradient-to-r from-[#0F2347] via-[#1B3B7B] to-[#C29340] transition-all duration-300 ease-out"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
+              <span className="w-8 text-right text-[11px] font-bold text-[#0F2347]">
+                {progressPercent}%
+              </span>
             </div>
           </div>
         )}
@@ -230,37 +254,41 @@ export function App() {
           />
         ) : (
           <div className="animate-fade-slide-up">
-            {/* Header Card */}
-            <header className="mb-5 overflow-hidden rounded-2xl border border-slate-200/90 bg-[#FCFDFE] shadow-[0_2px_6px_rgba(19,43,102,0.04),0_14px_30px_-18px_rgba(19,43,102,0.1)] sm:mb-7">
-              <div className="px-5 py-6 text-center sm:px-9 sm:py-8 sm:text-left">
+            {/* Two-Zone Architectural Hero Header */}
+            <header className="luxury-card mb-5 overflow-hidden rounded-3xl sm:mb-7">
+              {/* Brand Showcase Strip */}
+              <div className="border-b border-[#E5E0D5] bg-[#FDFCFA] px-5 py-4 sm:px-9 sm:py-5">
                 <CompanyLogo />
+              </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                  <span className="text-[11px] font-bold tracking-[0.22em] text-[#1D3C8F] uppercase sm:text-xs">
+              {/* Deep Executive Navy Event Banner */}
+              <div className="hero-banner-surface relative px-5 py-6 text-center text-white sm:px-9 sm:py-8 sm:text-left">
+                <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+                  <span className="text-[11px] font-bold tracking-[0.26em] text-[#DFB96E] uppercase">
                     {EVENT_CONFIG.companyName}
                   </span>
                   <span
-                    className="h-1 w-1 rounded-full bg-[#F26522]"
+                    className="h-1 w-1 rounded-full bg-[#DFB96E]/70"
                     aria-hidden="true"
                   />
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#1D3C8F]/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-[#132B66] sm:text-xs">
-                    <MapPin className="h-3 w-3 text-[#F26522]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs sm:text-xs">
+                    <MapPin className="h-3 w-3 text-[#E5C57B]" />
                     {EVENT_CONFIG.location}
                   </span>
                 </div>
 
-                <h1 className="mt-2.5 text-[21px] font-bold leading-snug tracking-tight text-[#132B66] sm:mt-3 sm:text-[28px] sm:leading-tight">
+                <h1 className="font-editorial mt-3 text-[24px] font-bold leading-snug tracking-tight text-white sm:text-[31px] sm:leading-tight">
                   {EVENT_CONFIG.formTitle}
                 </h1>
 
-                <p className="mt-2.5 text-[14px] leading-relaxed text-slate-600 sm:mt-3 sm:text-[15px]">
+                <p className="mt-2.5 max-w-2xl text-[14px] leading-relaxed text-slate-200/90 sm:mt-3 sm:text-[15px]">
                   {EVENT_CONFIG.description}
                 </p>
 
-                <p className="mt-3.5 text-xs font-medium text-slate-400">
-                  Fields marked with <span className="text-rose-600">*</span>{' '}
-                  are mandatory.
-                </p>
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/15 px-3 py-1 text-[11px] font-medium text-slate-200/85">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+                  <span>Fields marked with * are mandatory</span>
+                </div>
               </div>
             </header>
 
@@ -273,7 +301,7 @@ export function App() {
               {submitError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800 shadow-xs"
+                  className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/95 px-4 py-3.5 text-sm text-rose-800 shadow-xs"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                   <span>{submitError}</span>
@@ -281,14 +309,19 @@ export function App() {
               )}
 
               {/* Section 1: Employee Information */}
-              <section className="rounded-2xl border border-slate-200/90 bg-[#FCFDFE] px-5 py-6 shadow-[0_2px_6px_rgba(19,43,102,0.035)] sm:px-9 sm:py-8">
-                <div className="mb-5 border-b border-slate-200/70 pb-3.5 sm:mb-6 sm:pb-4">
-                  <p className="text-[11px] font-bold tracking-[0.18em] text-[#F26522] uppercase">
-                    Section 01
-                  </p>
-                  <h2 className="mt-0.5 text-[17px] font-bold text-[#132B66] sm:text-lg">
-                    Employee Information
-                  </h2>
+              <section className="luxury-card rounded-3xl px-5 py-6 sm:px-9 sm:py-8">
+                <div className="mb-5 flex items-center justify-between border-b border-[#E7E2D7] pb-3.5 sm:mb-6 sm:pb-4">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[0.22em] text-[#B3853E] uppercase">
+                      Section 01
+                    </p>
+                    <h2 className="mt-0.5 text-[18px] font-bold tracking-tight text-[#0F2347] sm:text-xl">
+                      Employee Information
+                    </h2>
+                  </div>
+                  <span className="hidden rounded-full border border-[#E2DDD2] bg-[#F6F4EF] px-3 py-1 text-[11px] font-semibold text-slate-600 sm:inline-flex">
+                    Required
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
@@ -296,7 +329,7 @@ export function App() {
                   <div className="sm:col-span-1">
                     <label
                       htmlFor="employeeName"
-                      className="mb-1.5 block text-sm font-semibold text-slate-800"
+                      className="mb-1.5 block text-sm font-semibold text-[#1E293B]"
                     >
                       Employee Name{' '}
                       <span className="text-rose-600" aria-hidden="true">
@@ -320,10 +353,10 @@ export function App() {
                         errors.employeeName ? 'employeeName-error' : undefined
                       }
                       className={[
-                        'min-h-[48px] w-full rounded-xl border bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
+                        'min-h-[50px] w-full rounded-xl border bg-[#F6F4EF] px-4 py-3 text-base text-[#162033] placeholder:text-slate-400 transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
                         errors.employeeName
                           ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
-                          : 'border-slate-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:ring-[#1D3C8F]/15',
+                          : 'border-[#DDD8CC] hover:border-[#C29340]/70 focus:border-[#0F2347] focus:ring-[#C29340]/25',
                         'disabled:cursor-not-allowed disabled:bg-slate-100',
                       ].join(' ')}
                     />
@@ -342,7 +375,7 @@ export function App() {
                   <div className="sm:col-span-1">
                     <label
                       htmlFor="employeeId"
-                      className="mb-1.5 block text-sm font-semibold text-slate-800"
+                      className="mb-1.5 block text-sm font-semibold text-[#1E293B]"
                     >
                       Employee ID{' '}
                       <span className="text-rose-600" aria-hidden="true">
@@ -365,10 +398,10 @@ export function App() {
                         errors.employeeId ? 'employeeId-error' : undefined
                       }
                       className={[
-                        'min-h-[48px] w-full rounded-xl border bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
+                        'min-h-[50px] w-full rounded-xl border bg-[#F6F4EF] px-4 py-3 text-base text-[#162033] placeholder:text-slate-400 transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
                         errors.employeeId
                           ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
-                          : 'border-slate-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:ring-[#1D3C8F]/15',
+                          : 'border-[#DDD8CC] hover:border-[#C29340]/70 focus:border-[#0F2347] focus:ring-[#C29340]/25',
                         'disabled:cursor-not-allowed disabled:bg-slate-100',
                       ].join(' ')}
                     />
@@ -387,7 +420,7 @@ export function App() {
                   <div className="sm:col-span-2">
                     <label
                       htmlFor="department"
-                      className="mb-1.5 block text-sm font-semibold text-slate-800"
+                      className="mb-1.5 block text-sm font-semibold text-[#1E293B]"
                     >
                       Department{' '}
                       <span className="text-rose-600" aria-hidden="true">
@@ -409,13 +442,13 @@ export function App() {
                           errors.department ? 'department-error' : undefined
                         }
                         className={[
-                          'min-h-[48px] w-full appearance-none rounded-xl border bg-[#F8FAFC] py-3 pr-11 pl-4 text-base transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
+                          'min-h-[50px] w-full appearance-none rounded-xl border bg-[#F6F4EF] py-3 pr-11 pl-4 text-base transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
                           formData.department
-                            ? 'text-slate-900'
+                            ? 'font-medium text-[#162033]'
                             : 'text-slate-400',
                           errors.department
                             ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
-                            : 'border-slate-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:ring-[#1D3C8F]/15',
+                            : 'border-[#DDD8CC] hover:border-[#C29340]/70 focus:border-[#0F2347] focus:ring-[#C29340]/25',
                           'disabled:cursor-not-allowed disabled:bg-slate-100',
                         ].join(' ')}
                       >
@@ -426,14 +459,14 @@ export function App() {
                           <option
                             key={dept}
                             value={dept}
-                            className="text-slate-900"
+                            className="text-[#162033]"
                           >
                             {dept}
                           </option>
                         ))}
                       </select>
                       <ChevronDown
-                        className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[#0F2347]/70"
                         aria-hidden="true"
                       />
                     </div>
@@ -451,12 +484,12 @@ export function App() {
               </section>
 
               {/* Section 2: Session Feedback & Queries */}
-              <section className="rounded-2xl border border-slate-200/90 bg-[#FCFDFE] px-5 py-6 shadow-[0_2px_6px_rgba(19,43,102,0.035)] sm:px-9 sm:py-8">
-                <div className="mb-6 border-b border-slate-200/70 pb-3.5 sm:mb-7 sm:pb-4">
-                  <p className="text-[11px] font-bold tracking-[0.18em] text-[#F26522] uppercase">
+              <section className="luxury-card rounded-3xl px-5 py-6 sm:px-9 sm:py-8">
+                <div className="mb-6 border-b border-[#E7E2D7] pb-3.5 sm:mb-7 sm:pb-4">
+                  <p className="text-[10px] font-bold tracking-[0.22em] text-[#B3853E] uppercase">
                     Section 02
                   </p>
-                  <h2 className="mt-0.5 text-[17px] font-bold text-[#132B66] sm:text-lg">
+                  <h2 className="mt-0.5 text-[18px] font-bold tracking-tight text-[#0F2347] sm:text-xl">
                     Session Feedback &amp; Queries
                   </h2>
                 </div>
@@ -467,38 +500,36 @@ export function App() {
                     id="trainingUsefulness"
                     questionNumber={1}
                     question="How useful was the training?"
-                    lowLabel="Not useful"
-                    highLabel="Extremely useful"
+                    scaleLabels={USEFULNESS_SCALE_LABELS}
                     value={formData.trainingUsefulness}
                     onChange={(val) => updateField('trainingUsefulness', val)}
                     error={errors.trainingUsefulness}
                     disabled={isSubmitting}
                   />
 
-                  <hr className="border-slate-200/70" />
+                  <hr className="border-[#E9E4DA]" />
 
                   {/* Q2: How confident are you now in pitching Arruyir? (1-5) */}
                   <RatingScaleGroup
                     id="pitchConfidence"
                     questionNumber={2}
                     question="How confident are you now in pitching Arruyir?"
-                    lowLabel="Not confident"
-                    highLabel="Very confident"
+                    scaleLabels={CONFIDENCE_SCALE_LABELS}
                     value={formData.pitchConfidence}
                     onChange={(val) => updateField('pitchConfidence', val)}
                     error={errors.pitchConfidence}
                     disabled={isSubmitting}
                   />
 
-                  <hr className="border-slate-200/70" />
+                  <hr className="border-[#E9E4DA]" />
 
                   {/* Q3: Most useful takeaway (short answer) */}
                   <div className="space-y-2.5">
                     <label
                       htmlFor="mostUsefulTakeaway"
-                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
                     >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
                         3
                       </span>
                       <span>
@@ -516,7 +547,7 @@ export function App() {
                         updateField('mostUsefulTakeaway', e.target.value)
                       }
                       placeholder="Write your key takeaway..."
-                      className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
+                      className="min-h-[50px] w-full rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
                     />
                   </div>
 
@@ -524,9 +555,9 @@ export function App() {
                   <div className="space-y-2.5">
                     <label
                       htmlFor="topicNeedingClarity"
-                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
                     >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
                         4
                       </span>
                       <span>Which topic needs more clarity?</span>
@@ -542,19 +573,19 @@ export function App() {
                         updateField('topicNeedingClarity', e.target.value)
                       }
                       placeholder="Mention any topic you would like covered in more detail..."
-                      className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
+                      className="min-h-[50px] w-full rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
                     />
                   </div>
 
-                  <hr className="border-slate-200/70" />
+                  <hr className="border-[#E9E4DA]" />
 
                   {/* Q5: Customer questions or objections (paragraph) */}
                   <div className="space-y-2.5">
                     <label
                       htmlFor="customerObjections"
-                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
                     >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
                         5
                       </span>
                       <span>
@@ -574,7 +605,7 @@ export function App() {
                         updateField('customerObjections', e.target.value)
                       }
                       placeholder="Share expected customer questions or objections..."
-                      className="w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
+                      className="w-full resize-y rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base leading-relaxed text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
                     />
                   </div>
 
@@ -582,9 +613,9 @@ export function App() {
                   <div className="space-y-2.5">
                     <label
                       htmlFor="queries"
-                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
                     >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
                         6
                       </span>
                       <span>
@@ -602,39 +633,42 @@ export function App() {
                       value={formData.queries}
                       onChange={(e) => updateField('queries', e.target.value)}
                       placeholder="Write your questions about the product, pricing, senior living services, or anything else..."
-                      className="w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
+                      className="w-full resize-y rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base leading-relaxed text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
                     />
                   </div>
                 </div>
               </section>
 
-              {/* Submit Button */}
+              {/* Signature Luxury Submit Button */}
               <div className="pt-1">
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="group inline-flex min-h-[54px] w-full cursor-pointer touch-manipulation items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-[#132B66] to-[#1D3C8F] px-6 py-4 text-sm font-bold tracking-[0.12em] text-white uppercase shadow-[0_10px_22px_-10px_rgba(19,43,102,0.55)] transition-all duration-200 hover:from-[#0F2354] hover:to-[#17327A] hover:shadow-[0_14px_26px_-10px_rgba(19,43,102,0.6)] focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/35 focus:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+                  className="group relative inline-flex min-h-[58px] w-full cursor-pointer touch-manipulation items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-[#C29340]/40 bg-gradient-to-r from-[#0D1F3F] via-[#153166] to-[#0F2347] px-6 py-4 text-sm font-bold tracking-[0.16em] text-white uppercase shadow-[0_14px_28px_-12px_rgba(15,35,71,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_32px_-12px_rgba(15,35,71,0.75)] focus:outline-none focus:ring-2 focus:ring-[#C29340]/50 focus:ring-offset-2 active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
                 >
+                  <span
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#DFB96E]/80 to-transparent"
+                    aria-hidden="true"
+                  />
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#DFB96E]" />
                       <span>Submitting Feedback...</span>
                     </>
                   ) : (
                     <>
                       <span>SUBMIT FEEDBACK</span>
-                      <SendHorizontal className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      <SendHorizontal className="h-4 w-4 text-[#DFB96E] transition-transform duration-200 group-hover:translate-x-1" />
                     </>
                   )}
                 </button>
               </div>
             </form>
 
-            {/* Minimal Corporate Footer */}
-            <footer className="mt-8 pb-4 text-center text-xs text-slate-500">
+            {/* Minimal Luxury Footer */}
+            <footer className="mt-8 pb-4 text-center text-xs font-medium text-slate-500">
               <p>
-                {EVENT_CONFIG.companyName} · {EVENT_CONFIG.eventName} (
-                {EVENT_CONFIG.location})
+                {EVENT_CONFIG.companyName} × Arruyir · {EVENT_CONFIG.location}
               </p>
             </footer>
           </div>
