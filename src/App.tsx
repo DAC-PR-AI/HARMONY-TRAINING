@@ -8,6 +8,7 @@ import {
   SendHorizontal,
   Sparkles,
 } from 'lucide-react';
+import { BulletPointsInput } from './components/BulletPointsInput';
 import { CompanyLogo } from './components/CompanyLogo';
 import { RatingScaleGroup } from './components/RatingScaleGroup';
 import { ThankYouScreen } from './components/ThankYouScreen';
@@ -27,8 +28,6 @@ import type {
 } from './types/feedback';
 
 const RECEIPT_STORAGE_KEY = 'dac_vendataa_feedback_receipt_v3';
-const MAX_SHORT_ANSWER_LENGTH = 300;
-const MAX_PARAGRAPH_LENGTH = 2000;
 const MANDATORY_FIELDS: readonly FeedbackFieldKey[] = [
   'employeeName',
   'employeeId',
@@ -36,6 +35,14 @@ const MANDATORY_FIELDS: readonly FeedbackFieldKey[] = [
   'trainingUsefulness',
   'pitchConfidence',
 ];
+
+function formatBulletPoints(points: string[]): string {
+  return points
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0)
+    .map((p) => `• ${p}`)
+    .join('\n');
+}
 
 const USEFULNESS_SCALE_LABELS = [
   'Not useful',
@@ -70,6 +77,10 @@ function loadStoredReceipt(): FeedbackSubmissionReceipt | null {
 export function App() {
   const departmentOptions = useMemo(() => getDepartmentOptions(), []);
   const [formData, setFormData] = useState<FeedbackFormData>(INITIAL_FORM_DATA);
+  const [takeawayPoints, setTakeawayPoints] = useState<string[]>(['']);
+  const [clarityPoints, setClarityPoints] = useState<string[]>(['']);
+  const [objectionPoints, setObjectionPoints] = useState<string[]>(['']);
+  const [queryPoints, setQueryPoints] = useState<string[]>(['']);
   const [errors, setErrors] = useState<FeedbackFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -155,10 +166,10 @@ export function App() {
           department: formData.department.trim(),
           trainingUsefulness: formData.trainingUsefulness,
           pitchConfidence: formData.pitchConfidence,
-          mostUsefulTakeaway: formData.mostUsefulTakeaway.trim(),
-          topicNeedingClarity: formData.topicNeedingClarity.trim(),
-          customerObjections: formData.customerObjections.trim(),
-          queries: formData.queries.trim(),
+          mostUsefulTakeaway: formatBulletPoints(takeawayPoints),
+          topicNeedingClarity: formatBulletPoints(clarityPoints),
+          customerObjections: formatBulletPoints(objectionPoints),
+          queries: formatBulletPoints(queryPoints),
           idempotencyKey: idempotencyKeyRef.current,
         }),
       });
@@ -209,6 +220,10 @@ export function App() {
     submissionLockRef.current = false;
     idempotencyKeyRef.current = generateIdempotencyKey();
     setFormData(INITIAL_FORM_DATA);
+    setTakeawayPoints(['']);
+    setClarityPoints(['']);
+    setObjectionPoints(['']);
+    setQueryPoints(['']);
     setErrors({});
     setSubmitError(null);
     setIsSubmitting(false);
@@ -523,119 +538,57 @@ export function App() {
 
                   <hr className="border-[#E9E4DA]" />
 
-                  {/* Q3: Most useful takeaway (short answer) */}
-                  <div className="space-y-2.5">
-                    <label
-                      htmlFor="mostUsefulTakeaway"
-                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
-                    >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
-                        3
-                      </span>
-                      <span>
-                        What was the most useful takeaway from the session?
-                      </span>
-                    </label>
-                    <input
-                      id="mostUsefulTakeaway"
-                      name="mostUsefulTakeaway"
-                      type="text"
-                      maxLength={MAX_SHORT_ANSWER_LENGTH}
-                      disabled={isSubmitting}
-                      value={formData.mostUsefulTakeaway}
-                      onChange={(e) =>
-                        updateField('mostUsefulTakeaway', e.target.value)
-                      }
-                      placeholder="Write your key takeaway..."
-                      className="min-h-[50px] w-full rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
-                    />
-                  </div>
+                  {/* Q3: Most useful takeaway (bullet points) */}
+                  <BulletPointsInput
+                    id="mostUsefulTakeaway"
+                    questionNumber={3}
+                    question="What was the most useful takeaway from the session?"
+                    placeholder="Write your key takeaway..."
+                    points={takeawayPoints}
+                    onChange={setTakeawayPoints}
+                    maxPointLength={250}
+                    disabled={isSubmitting}
+                  />
 
-                  {/* Q4: Which topic needs more clarity? (short answer) */}
-                  <div className="space-y-2.5">
-                    <label
-                      htmlFor="topicNeedingClarity"
-                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
-                    >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
-                        4
-                      </span>
-                      <span>Which topic needs more clarity?</span>
-                    </label>
-                    <input
-                      id="topicNeedingClarity"
-                      name="topicNeedingClarity"
-                      type="text"
-                      maxLength={MAX_SHORT_ANSWER_LENGTH}
-                      disabled={isSubmitting}
-                      value={formData.topicNeedingClarity}
-                      onChange={(e) =>
-                        updateField('topicNeedingClarity', e.target.value)
-                      }
-                      placeholder="Mention any topic you would like covered in more detail..."
-                      className="min-h-[50px] w-full rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
-                    />
-                  </div>
+                  {/* Q4: Which topic needs more clarity? (bullet points) */}
+                  <BulletPointsInput
+                    id="topicNeedingClarity"
+                    questionNumber={4}
+                    question="Which topic needs more clarity?"
+                    placeholder="Mention any topic you would like covered in more detail..."
+                    points={clarityPoints}
+                    onChange={setClarityPoints}
+                    maxPointLength={250}
+                    disabled={isSubmitting}
+                  />
 
                   <hr className="border-[#E9E4DA]" />
 
-                  {/* Q5: Customer questions or objections (paragraph) */}
-                  <div className="space-y-2.5">
-                    <label
-                      htmlFor="customerObjections"
-                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
-                    >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
-                        5
-                      </span>
-                      <span>
-                        What questions or objections do you expect from
-                        customers about senior living that you&apos;re unsure
-                        how to answer?
-                      </span>
-                    </label>
-                    <textarea
-                      id="customerObjections"
-                      name="customerObjections"
-                      rows={4}
-                      maxLength={MAX_PARAGRAPH_LENGTH}
-                      disabled={isSubmitting}
-                      value={formData.customerObjections}
-                      onChange={(e) =>
-                        updateField('customerObjections', e.target.value)
-                      }
-                      placeholder="Share expected customer questions or objections..."
-                      className="w-full resize-y rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base leading-relaxed text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
-                    />
-                  </div>
+                  {/* Q5: Customer questions or objections (bullet points, multiline) */}
+                  <BulletPointsInput
+                    id="customerObjections"
+                    questionNumber={5}
+                    question="What questions or objections do you expect from customers about senior living that you're unsure how to answer?"
+                    placeholder="Share expected customer question or objection..."
+                    points={objectionPoints}
+                    onChange={setObjectionPoints}
+                    multiline
+                    maxPointLength={500}
+                    disabled={isSubmitting}
+                  />
 
-                  {/* Q6: Queries (paragraph) */}
-                  <div className="space-y-2.5">
-                    <label
-                      htmlFor="queries"
-                      className="flex items-start gap-3 text-[15px] font-semibold leading-snug text-[#162033] sm:text-base"
-                    >
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0F2347] text-[11px] font-bold text-[#DFB96E] shadow-xs">
-                        6
-                      </span>
-                      <span>
-                        Write your queries here – about the product, pricing,
-                        senior living services, or anything else. We will answer
-                        them shortly.
-                      </span>
-                    </label>
-                    <textarea
-                      id="queries"
-                      name="queries"
-                      rows={4}
-                      maxLength={MAX_PARAGRAPH_LENGTH}
-                      disabled={isSubmitting}
-                      value={formData.queries}
-                      onChange={(e) => updateField('queries', e.target.value)}
-                      placeholder="Write your questions about the product, pricing, senior living services, or anything else..."
-                      className="w-full resize-y rounded-xl border border-[#DDD8CC] bg-[#F6F4EF] px-4 py-3 text-base leading-relaxed text-[#162033] placeholder:text-slate-400 transition-all duration-200 hover:border-[#C29340]/70 focus:border-[#0F2347] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C29340]/25 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
-                    />
-                  </div>
+                  {/* Q6: Queries (bullet points, multiline) */}
+                  <BulletPointsInput
+                    id="queries"
+                    questionNumber={6}
+                    question="Write your queries here – about the product, pricing, senior living services, or anything else. We will answer them shortly."
+                    placeholder="Write your question about the product, pricing, senior living services, or anything else..."
+                    points={queryPoints}
+                    onChange={setQueryPoints}
+                    multiline
+                    maxPointLength={500}
+                    disabled={isSubmitting}
+                  />
                 </div>
               </section>
 

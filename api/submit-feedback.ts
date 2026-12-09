@@ -199,11 +199,11 @@ function validatePayload(body: Record<string, unknown>): {
   const pitchConfidence = getStringField(body, 'pitchConfidence');
   const mostUsefulTakeaway = getStringField(body, 'mostUsefulTakeaway').slice(
     0,
-    300,
+    1500,
   );
   const topicNeedingClarity = getStringField(body, 'topicNeedingClarity').slice(
     0,
-    300,
+    1500,
   );
   const customerObjections = getStringField(body, 'customerObjections').slice(
     0,
