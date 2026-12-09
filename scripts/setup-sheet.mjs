@@ -5,22 +5,21 @@ const EXPECTED_TITLE = 'DAC – Vendataa Event Feedback Responses';
 const HEADERS = [
   'Submission ID',
   'Submission Timestamp',
-  'Employee Name',
-  'Employee ID',
-  'Department',
-  'Usefulness Rating',
-  'Overall Event Rating',
-  'Understanding of Vendataa',
-  'Recommendation',
-  'Key Takeaway',
-  'Suggestions / Feedback',
+  'Name',
+  'Team',
+  'How useful was the training? (1-5)',
+  'How confident are you now in pitching Arruyir? (1-5)',
+  'Most Useful Takeaway',
+  'Topic Needing More Clarity',
+  'Expected Customer Questions / Objections',
+  'Queries',
 ];
 
 async function setupSheet() {
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
   const rawPrivateKey = process.env.GOOGLE_PRIVATE_KEY;
   const spreadsheetId = process.env.GOOGLE_SHEET_ID?.trim();
-  const preferredTab = process.env.GOOGLE_SHEET_NAME?.trim() || 'Responses';
+  const preferredTab = process.env.GOOGLE_SHEET_NAME?.trim() || 'Sheet1';
 
   if (!email || !rawPrivateKey || !spreadsheetId) {
     console.error(
@@ -63,16 +62,23 @@ async function setupSheet() {
   const sheetId = targetSheet?.properties?.sheetId ?? 0;
 
   const quoted = `'${tabName.replace(/'/g, "''")}'`;
+
+  // Clear old Row 1 values (including any extra columns from earlier schema)
+  await sheets.spreadsheets.values.clear({
+    spreadsheetId,
+    range: `${quoted}!A1:Z1`,
+  });
+
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `${quoted}!A1:K1`,
+    range: `${quoted}!A1:J1`,
     valueInputOption: 'RAW',
     requestBody: {
       values: [HEADERS],
     },
   });
 
-  // Format header row (deep navy background, white bold text, frozen row 1)
+  // Format header row (DAC navy background, white bold text, frozen row 1)
   await sheets.spreadsheets.batchUpdate({
     spreadsheetId,
     requestBody: {
@@ -97,7 +103,7 @@ async function setupSheet() {
             },
             cell: {
               userEnteredFormat: {
-                backgroundColor: { red: 0.059, green: 0.161, blue: 0.259 },
+                backgroundColor: { red: 0.075, green: 0.169, blue: 0.4 },
                 textFormat: {
                   foregroundColor: { red: 1, green: 1, blue: 1 },
                   bold: true,
@@ -108,12 +114,29 @@ async function setupSheet() {
               'userEnteredFormat(backgroundColor,textFormat.foregroundColor,textFormat.bold)',
           },
         },
+        {
+          repeatCell: {
+            range: {
+              sheetId,
+              startRowIndex: 0,
+              endRowIndex: 1,
+              startColumnIndex: HEADERS.length,
+              endColumnIndex: HEADERS.length + 3,
+            },
+            cell: {
+              userEnteredFormat: {
+                backgroundColor: { red: 1, green: 1, blue: 1 },
+              },
+            },
+            fields: 'userEnteredFormat.backgroundColor',
+          },
+        },
       ],
     },
   });
 
   console.log(
-    `Header row initialized and formatted on tab "${tabName}" (${HEADERS.length} columns).`,
+    `Header row updated and formatted on tab "${tabName}" (${HEADERS.length} columns).`,
   );
 }
 

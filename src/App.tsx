@@ -8,16 +8,10 @@ import {
   SendHorizontal,
 } from 'lucide-react';
 import { CompanyLogo } from './components/CompanyLogo';
-import { RadioQuestionGroup } from './components/RadioQuestionGroup';
+import { RatingScaleGroup } from './components/RatingScaleGroup';
 import { ThankYouScreen } from './components/ThankYouScreen';
-import { getDepartmentOptions } from './config/departments';
-import {
-  EVENT_CONFIG,
-  OVERALL_RATING_OPTIONS,
-  RECOMMENDATION_OPTIONS,
-  UNDERSTANDING_OPTIONS,
-  USEFULNESS_OPTIONS,
-} from './config/event';
+import { getTeamOptions } from './config/departments';
+import { EVENT_CONFIG } from './config/event';
 import {
   generateIdempotencyKey,
   INITIAL_FORM_DATA,
@@ -31,16 +25,14 @@ import type {
   SubmitFeedbackApiResponse,
 } from './types/feedback';
 
-const RECEIPT_STORAGE_KEY = 'dac_vendataa_feedback_receipt_v1';
-const MAX_LONG_ANSWER_LENGTH = 2000;
+const RECEIPT_STORAGE_KEY = 'dac_vendataa_feedback_receipt_v2';
+const MAX_SHORT_ANSWER_LENGTH = 300;
+const MAX_PARAGRAPH_LENGTH = 2000;
 const MANDATORY_FIELDS: readonly FeedbackFieldKey[] = [
-  'employeeName',
-  'employeeId',
-  'department',
-  'usefulnessRating',
-  'overallEventRating',
-  'understandingOfVendataa',
-  'recommendation',
+  'name',
+  'team',
+  'trainingUsefulness',
+  'pitchConfidence',
 ];
 
 function loadStoredReceipt(): FeedbackSubmissionReceipt | null {
@@ -58,7 +50,7 @@ function loadStoredReceipt(): FeedbackSubmissionReceipt | null {
 }
 
 export function App() {
-  const departmentOptions = useMemo(() => getDepartmentOptions(), []);
+  const teamOptions = useMemo(() => getTeamOptions(), []);
   const [formData, setFormData] = useState<FeedbackFormData>(INITIAL_FORM_DATA);
   const [errors, setErrors] = useState<FeedbackFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -120,7 +112,7 @@ export function App() {
       return;
     }
 
-    const validationErrors = validateFeedbackForm(formData, departmentOptions);
+    const validationErrors = validateFeedbackForm(formData, teamOptions);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setSubmitError('Please complete all mandatory fields before submitting.');
@@ -140,15 +132,14 @@ export function App() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          employeeName: formData.employeeName.trim(),
-          employeeId: formData.employeeId.trim(),
-          department: formData.department.trim(),
-          usefulnessRating: formData.usefulnessRating,
-          overallEventRating: formData.overallEventRating,
-          understandingOfVendataa: formData.understandingOfVendataa,
-          recommendation: formData.recommendation,
-          keyTakeaway: formData.keyTakeaway.trim(),
-          suggestionsFeedback: formData.suggestionsFeedback.trim(),
+          name: formData.name.trim(),
+          team: formData.team.trim(),
+          trainingUsefulness: formData.trainingUsefulness,
+          pitchConfidence: formData.pitchConfidence,
+          mostUsefulTakeaway: formData.mostUsefulTakeaway.trim(),
+          topicNeedingClarity: formData.topicNeedingClarity.trim(),
+          customerObjections: formData.customerObjections.trim(),
+          queries: formData.queries.trim(),
           idempotencyKey: idempotencyKeyRef.current,
         }),
       });
@@ -208,7 +199,7 @@ export function App() {
 
   return (
     <div className="min-h-screen pb-[env(safe-area-inset-bottom)] text-slate-900">
-      {/* Subtle DAC corporate top accent bar */}
+      {/* Subtle DAC corporate top accent bar & progress indicator */}
       <div className="sticky top-0 z-30 bg-[#EEF1F6]/90 backdrop-blur-md">
         <div className="h-1 w-full bg-gradient-to-r from-[#132B66] via-[#1D3C8F] to-[#D9A31E]" />
         {!receipt && (
@@ -287,157 +278,102 @@ export function App() {
                 </div>
               )}
 
-              {/* Section 1: Employee Information */}
+              {/* Section 1: Attendee Details */}
               <section className="rounded-2xl border border-slate-200/90 bg-[#FCFDFE] px-5 py-6 shadow-[0_2px_6px_rgba(19,43,102,0.035)] sm:px-9 sm:py-8">
                 <div className="mb-5 border-b border-slate-200/70 pb-3.5 sm:mb-6 sm:pb-4">
                   <p className="text-[11px] font-bold tracking-[0.18em] text-[#F26522] uppercase">
                     Section 01
                   </p>
                   <h2 className="mt-0.5 text-[17px] font-bold text-[#132B66] sm:text-lg">
-                    Employee Information
+                    Your Details
                   </h2>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-                  {/* Employee Name */}
-                  <div className="sm:col-span-1">
+                  {/* Name */}
+                  <div>
                     <label
-                      htmlFor="employeeName"
+                      htmlFor="name"
                       className="mb-1.5 block text-sm font-semibold text-slate-800"
                     >
-                      Employee Name{' '}
+                      Name{' '}
                       <span className="text-rose-600" aria-hidden="true">
                         *
                       </span>
                     </label>
                     <input
-                      id="employeeName"
-                      name="employeeName"
+                      id="name"
+                      name="name"
                       type="text"
                       required
                       autoComplete="name"
                       disabled={isSubmitting}
-                      value={formData.employeeName}
-                      onChange={(e) =>
-                        updateField('employeeName', e.target.value)
-                      }
-                      placeholder="Enter your full name"
-                      aria-invalid={Boolean(errors.employeeName)}
-                      aria-describedby={
-                        errors.employeeName ? 'employeeName-error' : undefined
-                      }
+                      value={formData.name}
+                      onChange={(e) => updateField('name', e.target.value)}
+                      placeholder="Enter your name"
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={errors.name ? 'name-error' : undefined}
                       className={[
                         'min-h-[48px] w-full rounded-xl border bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
-                        errors.employeeName
+                        errors.name
                           ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
                           : 'border-slate-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:ring-[#1D3C8F]/15',
                         'disabled:cursor-not-allowed disabled:bg-slate-100',
                       ].join(' ')}
                     />
-                    {errors.employeeName && (
+                    {errors.name && (
                       <p
-                        id="employeeName-error"
+                        id="name-error"
                         role="alert"
                         className="mt-1.5 text-xs font-medium text-rose-600"
                       >
-                        {errors.employeeName}
+                        {errors.name}
                       </p>
                     )}
                   </div>
 
-                  {/* Employee ID */}
-                  <div className="sm:col-span-1">
+                  {/* Team */}
+                  <div>
                     <label
-                      htmlFor="employeeId"
+                      htmlFor="team"
                       className="mb-1.5 block text-sm font-semibold text-slate-800"
                     >
-                      Employee ID{' '}
-                      <span className="text-rose-600" aria-hidden="true">
-                        *
-                      </span>
-                    </label>
-                    <input
-                      id="employeeId"
-                      name="employeeId"
-                      type="text"
-                      required
-                      disabled={isSubmitting}
-                      value={formData.employeeId}
-                      onChange={(e) =>
-                        updateField('employeeId', e.target.value)
-                      }
-                      placeholder="Enter your Employee ID"
-                      aria-invalid={Boolean(errors.employeeId)}
-                      aria-describedby={
-                        errors.employeeId ? 'employeeId-error' : undefined
-                      }
-                      className={[
-                        'min-h-[48px] w-full rounded-xl border bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
-                        errors.employeeId
-                          ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
-                          : 'border-slate-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:ring-[#1D3C8F]/15',
-                        'disabled:cursor-not-allowed disabled:bg-slate-100',
-                      ].join(' ')}
-                    />
-                    {errors.employeeId && (
-                      <p
-                        id="employeeId-error"
-                        role="alert"
-                        className="mt-1.5 text-xs font-medium text-rose-600"
-                      >
-                        {errors.employeeId}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Department */}
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="department"
-                      className="mb-1.5 block text-sm font-semibold text-slate-800"
-                    >
-                      Department{' '}
+                      Team{' '}
                       <span className="text-rose-600" aria-hidden="true">
                         *
                       </span>
                     </label>
                     <div className="relative">
                       <select
-                        id="department"
-                        name="department"
+                        id="team"
+                        name="team"
                         required
                         disabled={isSubmitting}
-                        value={formData.department}
-                        onChange={(e) =>
-                          updateField('department', e.target.value)
-                        }
-                        aria-invalid={Boolean(errors.department)}
+                        value={formData.team}
+                        onChange={(e) => updateField('team', e.target.value)}
+                        aria-invalid={Boolean(errors.team)}
                         aria-describedby={
-                          errors.department ? 'department-error' : undefined
+                          errors.team ? 'team-error' : undefined
                         }
                         className={[
                           'min-h-[48px] w-full appearance-none rounded-xl border bg-[#F8FAFC] py-3 pr-11 pl-4 text-base transition-all duration-200 focus:bg-white focus:outline-none focus:ring-2 sm:text-[15px]',
-                          formData.department
-                            ? 'text-slate-900'
-                            : 'text-slate-400',
-                          errors.department
+                          formData.team ? 'text-slate-900' : 'text-slate-400',
+                          errors.team
                             ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
                             : 'border-slate-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:ring-[#1D3C8F]/15',
                           'disabled:cursor-not-allowed disabled:bg-slate-100',
                         ].join(' ')}
                       >
                         <option value="" disabled>
-                          {departmentOptions.length > 0
-                            ? 'Select your department'
-                            : 'Department options pending configuration'}
+                          Select your team
                         </option>
-                        {departmentOptions.map((dept) => (
+                        {teamOptions.map((team) => (
                           <option
-                            key={dept}
-                            value={dept}
+                            key={team}
+                            value={team}
                             className="text-slate-900"
                           >
-                            {dept}
+                            {team}
                           </option>
                         ))}
                       </select>
@@ -446,146 +382,171 @@ export function App() {
                         aria-hidden="true"
                       />
                     </div>
-                    {errors.department && (
+                    {errors.team && (
                       <p
-                        id="department-error"
+                        id="team-error"
                         role="alert"
                         className="mt-1.5 text-xs font-medium text-rose-600"
                       >
-                        {errors.department}
+                        {errors.team}
                       </p>
                     )}
                   </div>
                 </div>
               </section>
 
-              {/* Section 2: Event Feedback */}
+              {/* Section 2: Training Feedback & Queries */}
               <section className="rounded-2xl border border-slate-200/90 bg-[#FCFDFE] px-5 py-6 shadow-[0_2px_6px_rgba(19,43,102,0.035)] sm:px-9 sm:py-8">
                 <div className="mb-6 border-b border-slate-200/70 pb-3.5 sm:mb-7 sm:pb-4">
                   <p className="text-[11px] font-bold tracking-[0.18em] text-[#F26522] uppercase">
                     Section 02
                   </p>
                   <h2 className="mt-0.5 text-[17px] font-bold text-[#132B66] sm:text-lg">
-                    Event Feedback
+                    Session Feedback &amp; Queries
                   </h2>
                 </div>
 
                 <div className="space-y-7 sm:space-y-8">
-                  <RadioQuestionGroup
-                    id="usefulnessRating"
+                  {/* Q1: How useful was the training? (1-5) */}
+                  <RatingScaleGroup
+                    id="trainingUsefulness"
                     questionNumber={1}
-                    question="How useful was the Vendataa Senior Living event for you?"
-                    options={USEFULNESS_OPTIONS}
-                    value={formData.usefulnessRating}
-                    onChange={(val) => updateField('usefulnessRating', val)}
-                    error={errors.usefulnessRating}
+                    question="How useful was the training?"
+                    lowLabel="Not useful"
+                    highLabel="Extremely useful"
+                    value={formData.trainingUsefulness}
+                    onChange={(val) => updateField('trainingUsefulness', val)}
+                    error={errors.trainingUsefulness}
                     disabled={isSubmitting}
                   />
 
                   <hr className="border-slate-200/70" />
 
-                  <RadioQuestionGroup
-                    id="overallEventRating"
+                  {/* Q2: How confident are you now in pitching Arruyir? (1-5) */}
+                  <RatingScaleGroup
+                    id="pitchConfidence"
                     questionNumber={2}
-                    question="How would you rate the overall event?"
-                    options={OVERALL_RATING_OPTIONS}
-                    value={formData.overallEventRating}
-                    onChange={(val) => updateField('overallEventRating', val)}
-                    error={errors.overallEventRating}
+                    question="How confident are you now in pitching Arruyir?"
+                    lowLabel="Not confident"
+                    highLabel="Very confident"
+                    value={formData.pitchConfidence}
+                    onChange={(val) => updateField('pitchConfidence', val)}
+                    error={errors.pitchConfidence}
                     disabled={isSubmitting}
                   />
 
                   <hr className="border-slate-200/70" />
 
-                  <RadioQuestionGroup
-                    id="understandingOfVendataa"
-                    questionNumber={3}
-                    question="Did the event improve your understanding of Vendataa Senior Living and its offerings?"
-                    options={UNDERSTANDING_OPTIONS}
-                    value={formData.understandingOfVendataa}
-                    onChange={(val) =>
-                      updateField('understandingOfVendataa', val)
-                    }
-                    error={errors.understandingOfVendataa}
-                    disabled={isSubmitting}
-                  />
-
-                  <hr className="border-slate-200/70" />
-
-                  <RadioQuestionGroup
-                    id="recommendation"
-                    questionNumber={4}
-                    question="Would you recommend conducting similar events in the future?"
-                    options={RECOMMENDATION_OPTIONS}
-                    value={formData.recommendation}
-                    onChange={(val) => updateField('recommendation', val)}
-                    error={errors.recommendation}
-                    disabled={isSubmitting}
-                  />
-
-                  <hr className="border-slate-200/70" />
-
-                  {/* Question 5: Key Takeaway (Optional) */}
+                  {/* Q3: Most useful takeaway (short answer) */}
                   <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <label
-                        htmlFor="keyTakeaway"
-                        className="flex flex-1 items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
-                      >
-                        <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
-                          5
-                        </span>
-                        <span>What was your key takeaway from this event?</span>
-                      </label>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
-                        Optional
+                    <label
+                      htmlFor="mostUsefulTakeaway"
+                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                    >
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                        3
                       </span>
-                    </div>
-                    <textarea
-                      id="keyTakeaway"
-                      name="keyTakeaway"
-                      rows={3}
-                      maxLength={MAX_LONG_ANSWER_LENGTH}
+                      <span>
+                        What was the most useful takeaway from the session?
+                      </span>
+                    </label>
+                    <input
+                      id="mostUsefulTakeaway"
+                      name="mostUsefulTakeaway"
+                      type="text"
+                      maxLength={MAX_SHORT_ANSWER_LENGTH}
                       disabled={isSubmitting}
-                      value={formData.keyTakeaway}
+                      value={formData.mostUsefulTakeaway}
                       onChange={(e) =>
-                        updateField('keyTakeaway', e.target.value)
+                        updateField('mostUsefulTakeaway', e.target.value)
                       }
-                      placeholder="Share the most valuable insight or takeaway from the session..."
+                      placeholder="Write your key takeaway..."
+                      className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
+                    />
+                  </div>
+
+                  {/* Q4: Which topic needs more clarity? (short answer) */}
+                  <div className="space-y-2.5">
+                    <label
+                      htmlFor="topicNeedingClarity"
+                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                    >
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                        4
+                      </span>
+                      <span>Which topic needs more clarity?</span>
+                    </label>
+                    <input
+                      id="topicNeedingClarity"
+                      name="topicNeedingClarity"
+                      type="text"
+                      maxLength={MAX_SHORT_ANSWER_LENGTH}
+                      disabled={isSubmitting}
+                      value={formData.topicNeedingClarity}
+                      onChange={(e) =>
+                        updateField('topicNeedingClarity', e.target.value)
+                      }
+                      placeholder="Mention any topic you would like covered in more detail..."
+                      className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
+                    />
+                  </div>
+
+                  <hr className="border-slate-200/70" />
+
+                  {/* Q5: Customer questions or objections (paragraph) */}
+                  <div className="space-y-2.5">
+                    <label
+                      htmlFor="customerObjections"
+                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                    >
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                        5
+                      </span>
+                      <span>
+                        What questions or objections do you expect from
+                        customers about senior living that you&apos;re unsure
+                        how to answer?
+                      </span>
+                    </label>
+                    <textarea
+                      id="customerObjections"
+                      name="customerObjections"
+                      rows={4}
+                      maxLength={MAX_PARAGRAPH_LENGTH}
+                      disabled={isSubmitting}
+                      value={formData.customerObjections}
+                      onChange={(e) =>
+                        updateField('customerObjections', e.target.value)
+                      }
+                      placeholder="Share expected customer questions or objections..."
                       className="w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
                     />
                   </div>
 
-                  {/* Question 6: Suggestions / Feedback (Optional) */}
+                  {/* Q6: Queries (paragraph) */}
                   <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <label
-                        htmlFor="suggestionsFeedback"
-                        className="flex flex-1 items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
-                      >
-                        <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
-                          6
-                        </span>
-                        <span>
-                          Do you have any suggestions or feedback for improving
-                          future events?
-                        </span>
-                      </label>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
-                        Optional
+                    <label
+                      htmlFor="queries"
+                      className="flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-slate-900 sm:text-base"
+                    >
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D3C8F]/10 text-xs font-bold text-[#132B66]">
+                        6
                       </span>
-                    </div>
+                      <span>
+                        Write your queries here – about the product, pricing,
+                        senior living services, or anything else. We will answer
+                        them shortly.
+                      </span>
+                    </label>
                     <textarea
-                      id="suggestionsFeedback"
-                      name="suggestionsFeedback"
-                      rows={3}
-                      maxLength={MAX_LONG_ANSWER_LENGTH}
+                      id="queries"
+                      name="queries"
+                      rows={4}
+                      maxLength={MAX_PARAGRAPH_LENGTH}
                       disabled={isSubmitting}
-                      value={formData.suggestionsFeedback}
-                      onChange={(e) =>
-                        updateField('suggestionsFeedback', e.target.value)
-                      }
-                      placeholder="Let us know how we can make future events even better..."
+                      value={formData.queries}
+                      onChange={(e) => updateField('queries', e.target.value)}
+                      placeholder="Write your questions about the product, pricing, senior living services, or anything else..."
                       className="w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-[#1D3C8F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D3C8F]/15 disabled:cursor-not-allowed disabled:bg-slate-100 sm:text-[15px]"
                     />
                   </div>

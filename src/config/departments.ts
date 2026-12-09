@@ -1,23 +1,19 @@
 /**
- * Department Dropdown Options Configuration
+ * Team Dropdown Options Configuration
  *
- * Official DAC Developers department options.
- * You can also override these via the `VITE_DEPARTMENTS` environment variable
+ * You can also override these via the `VITE_TEAMS` environment variable
  * (comma-separated) in `.env` or Vercel.
  */
-export const CONFIGURED_DEPARTMENTS: readonly string[] = [
-  'SALES',
-  'PRE SALES',
-  'NRI SALES',
-  'CP SALES',
-  'MARKETING',
-  'DESIGN',
-  'LEAD AUDIT',
-  'PRODUCT',
+export const CONFIGURED_TEAMS: readonly string[] = [
+  'Sales',
+  'Marketing',
+  'Pre-sales',
+  'Product',
+  'Design',
 ];
 
-function parseEnvDepartments(): string[] {
-  const raw = import.meta.env.VITE_DEPARTMENTS;
+function parseEnvTeams(): string[] {
+  const raw = import.meta.env.VITE_TEAMS;
   if (typeof raw !== 'string' || raw.trim().length === 0) {
     return [];
   }
@@ -28,10 +24,10 @@ function parseEnvDepartments(): string[] {
     .filter((item) => item.length > 0);
 }
 
-export function getDepartmentOptions(): string[] {
-  const fromEnv = parseEnvDepartments();
+export function getTeamOptions(): string[] {
+  const fromEnv = parseEnvTeams();
   if (fromEnv.length > 0) {
     return fromEnv;
   }
-  return [...CONFIGURED_DEPARTMENTS];
+  return [...CONFIGURED_TEAMS];
 }

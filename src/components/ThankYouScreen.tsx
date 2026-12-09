@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Calendar, Check, CheckCircle2, Copy, Hash, MapPin, User } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  CheckCircle2,
+  Copy,
+  Hash,
+  MapPin,
+  User,
+} from 'lucide-react';
 import { EVENT_CONFIG } from '../config/event';
 import type { FeedbackSubmissionReceipt } from '../types/feedback';
 import { CompanyLogo } from './CompanyLogo';
@@ -88,12 +96,14 @@ export function ThankYouScreen({
               <div className="flex items-start gap-2.5">
                 <User className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <div>
-                  <dt className="text-xs font-medium text-slate-500">Employee</dt>
+                  <dt className="text-xs font-medium text-slate-500">
+                    Submitted By
+                  </dt>
                   <dd className="mt-0.5 font-medium text-slate-900">
-                    {receipt.employeeName}
+                    {receipt.name}
                   </dd>
                   <dd className="text-xs text-slate-500">
-                    ID: {receipt.employeeId} · {receipt.department}
+                    Team: {receipt.team}
                   </dd>
                 </div>
               </div>

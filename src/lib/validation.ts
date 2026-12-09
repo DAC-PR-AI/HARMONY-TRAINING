@@ -1,83 +1,49 @@
-import {
-  OVERALL_RATING_OPTIONS,
-  RECOMMENDATION_OPTIONS,
-  UNDERSTANDING_OPTIONS,
-  USEFULNESS_OPTIONS,
-} from '../config/event';
+import { RATING_SCALE } from '../config/event';
 import type { FeedbackFormData, FeedbackFormErrors } from '../types/feedback';
 
 export const INITIAL_FORM_DATA: FeedbackFormData = {
-  employeeName: '',
-  employeeId: '',
-  department: '',
-  usefulnessRating: '',
-  overallEventRating: '',
-  understandingOfVendataa: '',
-  recommendation: '',
-  keyTakeaway: '',
-  suggestionsFeedback: '',
+  name: '',
+  team: '',
+  trainingUsefulness: '',
+  pitchConfidence: '',
+  mostUsefulTakeaway: '',
+  topicNeedingClarity: '',
+  customerObjections: '',
+  queries: '',
 };
 
 export function validateFeedbackForm(
   data: FeedbackFormData,
-  departmentOptions: readonly string[],
+  teamOptions: readonly string[],
 ): FeedbackFormErrors {
   const errors: FeedbackFormErrors = {};
 
-  if (!data.employeeName.trim()) {
-    errors.employeeName = 'Please enter your full name.';
-  } else if (data.employeeName.trim().length < 2) {
-    errors.employeeName = 'Employee name must be at least 2 characters.';
+  if (!data.name.trim()) {
+    errors.name = 'Please enter your name.';
+  } else if (data.name.trim().length < 2) {
+    errors.name = 'Name must be at least 2 characters.';
   }
 
-  if (!data.employeeId.trim()) {
-    errors.employeeId = 'Please enter your Employee ID.';
-  }
-
-  if (!data.department.trim()) {
-    errors.department =
-      departmentOptions.length === 0
-        ? 'Department options have not been configured yet.'
-        : 'Please select your department.';
-  } else if (
-    departmentOptions.length > 0 &&
-    !departmentOptions.includes(data.department)
-  ) {
-    errors.department = 'Please select a valid department from the list.';
+  if (!data.team.trim()) {
+    errors.team = 'Please select your team.';
+  } else if (teamOptions.length > 0 && !teamOptions.includes(data.team)) {
+    errors.team = 'Please select a valid team from the list.';
   }
 
   if (
-    !USEFULNESS_OPTIONS.includes(
-      data.usefulnessRating as (typeof USEFULNESS_OPTIONS)[number],
+    !RATING_SCALE.includes(
+      data.trainingUsefulness as (typeof RATING_SCALE)[number],
     )
   ) {
-    errors.usefulnessRating = 'Please select how useful the event was for you.';
+    errors.trainingUsefulness = 'Please select a rating from 1 to 5.';
   }
 
   if (
-    !OVERALL_RATING_OPTIONS.includes(
-      data.overallEventRating as (typeof OVERALL_RATING_OPTIONS)[number],
+    !RATING_SCALE.includes(
+      data.pitchConfidence as (typeof RATING_SCALE)[number],
     )
   ) {
-    errors.overallEventRating = 'Please rate the overall event.';
-  }
-
-  if (
-    !UNDERSTANDING_OPTIONS.includes(
-      data.understandingOfVendataa as (typeof UNDERSTANDING_OPTIONS)[number],
-    )
-  ) {
-    errors.understandingOfVendataa =
-      'Please indicate whether the event improved your understanding.';
-  }
-
-  if (
-    !RECOMMENDATION_OPTIONS.includes(
-      data.recommendation as (typeof RECOMMENDATION_OPTIONS)[number],
-    )
-  ) {
-    errors.recommendation =
-      'Please indicate whether you would recommend similar future events.';
+    errors.pitchConfidence = 'Please select a rating from 1 to 5.';
   }
 
   return errors;

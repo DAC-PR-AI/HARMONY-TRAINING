@@ -5,54 +5,24 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 const SHEET_HEADERS = [
   'Submission ID',
   'Submission Timestamp',
-  'Employee Name',
-  'Employee ID',
-  'Department',
-  'Usefulness Rating',
-  'Overall Event Rating',
-  'Understanding of Vendataa',
-  'Recommendation',
-  'Key Takeaway',
-  'Suggestions / Feedback',
+  'Name',
+  'Team',
+  'How useful was the training? (1-5)',
+  'How confident are you now in pitching Arruyir? (1-5)',
+  'Most Useful Takeaway',
+  'Topic Needing More Clarity',
+  'Expected Customer Questions / Objections',
+  'Queries',
 ] as const;
 
-const ALLOWED_USEFULNESS = new Set([
-  'Extremely Useful',
-  'Very Useful',
-  'Moderately Useful',
-  'Slightly Useful',
-  'Not Useful',
-]);
-
-const ALLOWED_OVERALL_RATING = new Set([
-  'Excellent',
-  'Very Good',
-  'Good',
-  'Average',
-  'Needs Improvement',
-]);
-
-const ALLOWED_UNDERSTANDING = new Set([
-  'Yes, significantly',
-  'Yes, to some extent',
-  'No, not much',
-  'Not at all',
-]);
-
-const ALLOWED_RECOMMENDATION = new Set([
-  'Definitely Yes',
-  'Yes',
-  'Maybe',
-  'No',
-]);
+const ALLOWED_RATINGS = new Set(['1', '2', '3', '4', '5']);
 
 interface SubmissionReceipt {
   submissionId: string;
   submissionTimestamp: string;
   formattedTimestamp: string;
-  employeeName: string;
-  employeeId: string;
-  department: string;
+  name: string;
+  team: string;
 }
 
 // Bounded in-memory idempotency cache to guard against duplicate retries
@@ -108,75 +78,65 @@ function getStringField(body: Record<string, unknown>, key: string): string {
 function validatePayload(body: Record<string, unknown>): {
   fieldErrors: Record<string, string>;
   cleaned: {
-    employeeName: string;
-    employeeId: string;
-    department: string;
-    usefulnessRating: string;
-    overallEventRating: string;
-    understandingOfVendataa: string;
-    recommendation: string;
-    keyTakeaway: string;
-    suggestionsFeedback: string;
+    name: string;
+    team: string;
+    trainingUsefulness: string;
+    pitchConfidence: string;
+    mostUsefulTakeaway: string;
+    topicNeedingClarity: string;
+    customerObjections: string;
+    queries: string;
     idempotencyKey: string;
   };
 } {
   const fieldErrors: Record<string, string> = {};
 
-  const employeeName = getStringField(body, 'employeeName');
-  const employeeId = getStringField(body, 'employeeId');
-  const department = getStringField(body, 'department');
-  const usefulnessRating = getStringField(body, 'usefulnessRating');
-  const overallEventRating = getStringField(body, 'overallEventRating');
-  const understandingOfVendataa = getStringField(body, 'understandingOfVendataa');
-  const recommendation = getStringField(body, 'recommendation');
-  const keyTakeaway = getStringField(body, 'keyTakeaway').slice(0, 2000);
-  const suggestionsFeedback = getStringField(body, 'suggestionsFeedback').slice(
+  const name = getStringField(body, 'name');
+  const team = getStringField(body, 'team');
+  const trainingUsefulness = getStringField(body, 'trainingUsefulness');
+  const pitchConfidence = getStringField(body, 'pitchConfidence');
+  const mostUsefulTakeaway = getStringField(body, 'mostUsefulTakeaway').slice(
+    0,
+    300,
+  );
+  const topicNeedingClarity = getStringField(body, 'topicNeedingClarity').slice(
+    0,
+    300,
+  );
+  const customerObjections = getStringField(body, 'customerObjections').slice(
     0,
     2000,
   );
+  const queries = getStringField(body, 'queries').slice(0, 2000);
   const idempotencyKey = getStringField(body, 'idempotencyKey').slice(0, 128);
 
-  if (employeeName.length < 2 || employeeName.length > 150) {
-    fieldErrors.employeeName = 'Please enter a valid Employee Name.';
+  if (name.length < 2 || name.length > 150) {
+    fieldErrors.name = 'Please enter a valid Name.';
   }
 
-  if (employeeId.length < 1 || employeeId.length > 60) {
-    fieldErrors.employeeId = 'Please enter a valid Employee ID.';
+  if (team.length < 1 || team.length > 120) {
+    fieldErrors.team = 'Please select your Team.';
   }
 
-  if (department.length < 1 || department.length > 120) {
-    fieldErrors.department = 'Please select your Department.';
+  if (!ALLOWED_RATINGS.has(trainingUsefulness)) {
+    fieldErrors.trainingUsefulness = 'Please select a rating from 1 to 5.';
   }
 
-  if (!ALLOWED_USEFULNESS.has(usefulnessRating)) {
-    fieldErrors.usefulnessRating = 'Please select a valid usefulness rating.';
-  }
-
-  if (!ALLOWED_OVERALL_RATING.has(overallEventRating)) {
-    fieldErrors.overallEventRating = 'Please select a valid overall event rating.';
-  }
-
-  if (!ALLOWED_UNDERSTANDING.has(understandingOfVendataa)) {
-    fieldErrors.understandingOfVendataa =
-      'Please select a valid understanding option.';
-  }
-
-  if (!ALLOWED_RECOMMENDATION.has(recommendation)) {
-    fieldErrors.recommendation = 'Please select a valid recommendation option.';
+  if (!ALLOWED_RATINGS.has(pitchConfidence)) {
+    fieldErrors.pitchConfidence = 'Please select a rating from 1 to 5.';
   }
 
   return {
     fieldErrors,
     cleaned: {
-      employeeName,
-      employeeId,
-      department,
-      usefulnessRating,
-      overallEventRating,
-      understandingOfVendataa,
-      recommendation,
-      keyTakeaway,
-      suggestionsFeedback,
+      name,
+      team,
+      trainingUsefulness,
+      pitchConfidence,
+      mostUsefulTakeaway,
+      topicNeedingClarity,
+      customerObjections,
+      queries,
       idempotencyKey,
     },
   };
@@ -209,7 +169,7 @@ async function resolveSheetTabName(
   sheets: ReturnType<typeof google.sheets>,
   spreadsheetId: string,
 ): Promise<string> {
-  const configuredTab = process.env.GOOGLE_SHEET_NAME?.trim() || 'Responses';
+  const configuredTab = process.env.GOOGLE_SHEET_NAME?.trim() || 'Sheet1';
   const meta = await sheets.spreadsheets.get({
     spreadsheetId,
     fields: 'sheets.properties.title',
@@ -240,7 +200,7 @@ async function ensureHeadersExist(
   spreadsheetId: string,
   tabName: string,
 ): Promise<void> {
-  const range = `${quoteSheetName(tabName)}!A1:K1`;
+  const range = `${quoteSheetName(tabName)}!A1:J1`;
   const existing = await sheets.spreadsheets.values.get({
     spreadsheetId,
     range,
@@ -318,20 +278,19 @@ export default async function handler(
     const row = [
       submissionId,
       formattedTimestamp,
-      sanitizeSheetCell(cleaned.employeeName),
-      sanitizeSheetCell(cleaned.employeeId),
-      sanitizeSheetCell(cleaned.department),
-      cleaned.usefulnessRating,
-      cleaned.overallEventRating,
-      cleaned.understandingOfVendataa,
-      cleaned.recommendation,
-      sanitizeSheetCell(cleaned.keyTakeaway),
-      sanitizeSheetCell(cleaned.suggestionsFeedback),
+      sanitizeSheetCell(cleaned.name),
+      sanitizeSheetCell(cleaned.team),
+      Number(cleaned.trainingUsefulness),
+      Number(cleaned.pitchConfidence),
+      sanitizeSheetCell(cleaned.mostUsefulTakeaway),
+      sanitizeSheetCell(cleaned.topicNeedingClarity),
+      sanitizeSheetCell(cleaned.customerObjections),
+      sanitizeSheetCell(cleaned.queries),
     ];
 
     await sheets.spreadsheets.values.append({
       spreadsheetId,
-      range: `${quoteSheetName(tabName)}!A:K`,
+      range: `${quoteSheetName(tabName)}!A:J`,
       valueInputOption: 'USER_ENTERED',
       insertDataOption: 'INSERT_ROWS',
       requestBody: {
@@ -343,9 +302,8 @@ export default async function handler(
       submissionId,
       submissionTimestamp,
       formattedTimestamp,
-      employeeName: cleaned.employeeName,
-      employeeId: cleaned.employeeId,
-      department: cleaned.department,
+      name: cleaned.name,
+      team: cleaned.team,
     };
 
     if (cleaned.idempotencyKey) {

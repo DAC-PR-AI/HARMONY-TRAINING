@@ -1,13 +1,12 @@
 export interface FeedbackFormData {
-  employeeName: string;
-  employeeId: string;
-  department: string;
-  usefulnessRating: string;
-  overallEventRating: string;
-  understandingOfVendataa: string;
-  recommendation: string;
-  keyTakeaway: string;
-  suggestionsFeedback: string;
+  name: string;
+  team: string;
+  trainingUsefulness: string;
+  pitchConfidence: string;
+  mostUsefulTakeaway: string;
+  topicNeedingClarity: string;
+  customerObjections: string;
+  queries: string;
 }
 
 export type FeedbackFieldKey = keyof FeedbackFormData;
@@ -22,9 +21,8 @@ export interface FeedbackSubmissionReceipt {
   submissionId: string;
   submissionTimestamp: string;
   formattedTimestamp: string;
-  employeeName: string;
-  employeeId: string;
-  department: string;
+  name: string;
+  team: string;
 }
 
 export interface SubmitFeedbackSuccessResponse {
